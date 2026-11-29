@@ -21,7 +21,7 @@ npm run seed                    # demo: CSE 143 with 12 lectures, ~96 students
 npm run dev                     # http://localhost:3000
 ```
 
-Sign in with **Use my email**. With no email service configured (local dev), the 6-digit code is shown on screen.
+Sign in with **Use my email**. Locally, the 6-digit code is shown on screen (no email is sent). Deployed sites use Google sign-in.
 
 | Account | Opens |
 |---|---|
@@ -119,7 +119,6 @@ See `.env.example`. The main ones:
 |---|---|
 | `ANTHROPIC_API_KEY` or `GROQ_API_KEY` | AI tutor and analysis |
 | `DATABASE_URL` | Postgres (required on Vercel). Without it, SQLite in `data/`. |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Send sign-in codes by email (https://resend.com). Without them, local dev shows the code on screen. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in |
 | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Sign in with Apple |
 | `ALLOWED_EMAIL_DOMAINS` | Who may sign in (default `uw.edu`; `*` for anyone) |
@@ -132,7 +131,7 @@ See `.env.example`. The main ones:
 
 ### Test with a guest email
 
-Set `ENABLE_CLASS_GUEST_EMAILS=1` on the test deployment or in `.env.local`. Sign in as the instructor, open **Edit class**, select **Allow guest emails** under **Guest email sign-in**, and save. Open the class QR link (`/join/<class-code>`) in a private window or another browser profile. Sign in with a different email to join as a student. A returning guest can also sign in from the home page while an enrolled class allows guests.
+Set `ENABLE_CLASS_GUEST_EMAILS=1` on the test deployment or in `.env.local`. Sign in as the instructor, open **Edit class**, select **Allow guest emails** under **Guest email sign-in**, and save. Open the class QR link (`/join/<class-code>`) in a private window or another browser profile. Sign in with a different Google account (e.g. a personal Gmail) to join as a student. On a local server, any email works and the code shows on screen. A returning guest can also sign in from the home page while an enrolled class allows guests.
 
 The class setting applies to verified guest accounts in that class. Switch it back to **Use site email rules** to close guest access to the class. Set `ENABLE_CLASS_GUEST_EMAILS=0` or leave it unset for a deployment that uses the site email rules for every class. With the default `ALLOWED_EMAIL_DOMAINS`, those rules accept `@uw.edu` addresses.
 
@@ -146,7 +145,7 @@ The class setting applies to verified guest accounts in that class. Switch it ba
 
 1. Import the repo on vercel.com (Next.js defaults).
 2. *Storage → Create Database → Neon* and connect it (sets `DATABASE_URL`). Tables are created on first request.
-3. Add `ANTHROPIC_API_KEY` (or `GROQ_API_KEY`), `RESEND_API_KEY` + `EMAIL_FROM`, and any sign-in keys. Redeploy.
+3. Add `ANTHROPIC_API_KEY` (or `GROQ_API_KEY`), and the Google sign-in keys. Redeploy.
 4. Optional demo data in the hosted database: `DATABASE_URL="<url>" npm run seed -- --force`.
 
 Lecture audio is stored in the database (about 12 MB per 50-minute lecture at 32 kbps). For a long pilot, move it to object storage.

@@ -31,21 +31,16 @@ export { allowedDomains, emailAllowed } from "./access";
 export const googleConfigured = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 export const appleConfigured = () =>
   Boolean(process.env.APPLE_CLIENT_ID && process.env.APPLE_TEAM_ID && process.env.APPLE_KEY_ID && process.env.APPLE_PRIVATE_KEY);
-export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
-
 /**
- * Local testing without an email provider: the 6-digit code is shown on screen
- * instead of emailed. On by default only outside production when no email
- * provider is set. DEV_LOGIN=1 forces it on — never on a public deployment.
+ * Local testing only: sign in by typing an email, and the 6-digit code is shown
+ * on screen (no email is sent). On by default outside production.
+ * DEV_LOGIN=1 forces it on — never on a public deployment.
  */
 export const devLoginEnabled = () =>
-  process.env.DEV_LOGIN === "1" || (process.env.DEV_LOGIN !== "0" && !emailConfigured() && process.env.NODE_ENV !== "production");
+  process.env.DEV_LOGIN === "1" || (process.env.DEV_LOGIN !== "0" && process.env.NODE_ENV !== "production");
 
-/**
- * Email-code sign-in works only with an email service (Resend) or in dev mode.
- * When it can't send codes (e.g. a deployment without RESEND_API_KEY), the app hides it.
- */
-export const emailLoginAvailable = () => emailConfigured() || devLoginEnabled();
+/** Email-code sign-in exists only for local testing; deployed sites use Google sign-in. */
+export const emailLoginAvailable = () => devLoginEnabled();
 
 const secure = () => process.env.NODE_ENV === "production";
 
@@ -130,27 +125,13 @@ export async function signInVerifiedEmail(email: string, next: unknown, name = "
 
 // ---------- email code ----------
 
-/** Sends the sign-in code. Returns the code itself only in dev mode (shown on screen). */
+/** Local testing only: returns the code so the login screen can show it. No email is sent. */
 export async function sendEmailCode(email: string, code: string): Promise<{ devCode?: string }> {
-  if (emailConfigured()) {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        from: process.env.EMAIL_FROM,
-        to: email,
-        subject: `${code} is your Lost and Found code`,
-        text: `Your Lost and Found sign-in code is ${code}. It expires in 10 minutes.\n\nIf you didn't ask for it, ignore this email.`,
-      }),
-    });
-    if (!res.ok) throw new LoginError("We couldn't send the email. Try again in a minute.");
-    return {};
-  }
   if (devLoginEnabled()) {
     console.log(`[dev] sign-in code for ${email}: ${code}`);
     return { devCode: code };
   }
-  throw new LoginError("Email sign-in isn't set up on this server yet.");
+  throw new LoginError("Email sign-in is only for local testing. Use Continue with Google.");
 }
 
 // ---------- OAuth (Google, Apple) ----------

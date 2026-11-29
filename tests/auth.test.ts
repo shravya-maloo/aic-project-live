@@ -51,23 +51,20 @@ describe("devLoginEnabled", () => {
     delete process.env.GOOGLE_CLIENT_ID;
     expect(devLoginEnabled()).toBe(false);
   });
-  it("is off once an email service is configured", () => {
-    process.env = { ...saved, NODE_ENV: "development", RESEND_API_KEY: "k", EMAIL_FROM: "a@b.c" } as NodeJS.ProcessEnv;
+  it("is on for local development and can be switched off", () => {
+    process.env = { ...saved, NODE_ENV: "development" } as NodeJS.ProcessEnv;
     delete process.env.DEV_LOGIN;
+    expect(devLoginEnabled()).toBe(true);
+    process.env.DEV_LOGIN = "0";
     expect(devLoginEnabled()).toBe(false);
   });
 });
 
 describe("emailLoginAvailable", () => {
-  it("is off on a deployment without an email service", async () => {
+  it("is off on a deployed site (Google sign-in only)", async () => {
     const { emailLoginAvailable } = await import("../lib/auth");
     process.env = { ...saved, NODE_ENV: "production" } as NodeJS.ProcessEnv;
-    delete process.env.RESEND_API_KEY;
-    delete process.env.EMAIL_FROM;
     delete process.env.DEV_LOGIN;
     expect(emailLoginAvailable()).toBe(false);
-    process.env.RESEND_API_KEY = "re_x";
-    process.env.EMAIL_FROM = "Lost and Found <a@b.edu>";
-    expect(emailLoginAvailable()).toBe(true);
   });
 });
