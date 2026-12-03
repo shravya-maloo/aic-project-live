@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/server";
 import { initials } from "@/lib/format";
 import { deleteMyData, logOut } from "@/app/actions";
 import { PrefToggle, ConfirmButton } from "./ProfileBits";
+import { emailAllowed } from "@/lib/access";
+import RolePicker from "@/components/RolePicker";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,11 @@ export default async function Profile() {
           <h3 style={{ fontSize: "1.1rem" }}>{u.name}</h3>
           <p className="small muted" style={{ overflowWrap: "anywhere" }}>{u.email}</p>
         </div>
+      </div>
+      <div className="card" style={{ marginTop: 14 }}>
+        <h3>Account type</h3>
+        <p className="small muted" style={{ marginTop: 4, marginBottom: 14 }}>Teaching a class? Switch to professor. You can switch back any time.</p>
+        <RolePicker current={u.kind} canTeach={emailAllowed(u.email)} compact />
       </div>
       <div className="card" style={{ marginTop: 14, padding: "4px 18px" }}>
         <PrefToggle k="notify_lecture" label="Tell me when a lecture starts" on={prefs.notify_lecture} />

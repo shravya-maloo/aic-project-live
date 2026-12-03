@@ -8,6 +8,7 @@ import { canSetClassGuestSignIn, emailAllowed } from "@/lib/access";
 import { currentUser, isStaffRole, signOut } from "@/lib/auth";
 import {
   addManualClarification,
+  classesForUser,
   addMembership,
   createClass,
   createSession,
@@ -74,6 +75,28 @@ export async function becomeProfessor() {
   redirect("/teach");
 }
 
+/** Picks (or switches) between using the app as a student or a professor. */
+export async function chooseRole(_: unknown, f: FormData): Promise<{ error?: string }> {
+  const u = await me();
+  const kind = str(f, "kind", 12);
+  if (kind === "professor") {
+    if (!emailAllowed(u.email)) return { error: "Professor accounts need a university email. Sign in with your UW Google account." };
+    await setUserKind(u.id, "professor");
+    revalidatePath("/", "layout");
+    redirect("/teach");
+  }
+  if (kind !== "student") return { error: "Choose student or professor." };
+  await setUserKind(u.id, "student");
+  revalidatePath("/", "layout");
+  const classes = await classesForUser(u.id);
+  redirect(classes.length ? "/app" : "/join");
+}
+
+/** Joining a class answers the student-or-professor question for people who haven't picked yet. */
+async function defaultKind(u: { id: number; role_chosen_at: number | null }, kind: "student" | "professor") {
+  if (!u.role_chosen_at) await setUserKind(u.id, kind);
+}
+
 export async function savePrefs(p: Partial<Pick<Prefs, "notify_lecture" | "study_reminder" | "dark_live" | "seen_anon_note">>) {
   const u = await me();
   await setPrefs(u.id, p);
@@ -115,17 +138,20 @@ export async function joinWithCode(_: unknown, f: FormData): Promise<{ error?: s
   const c = await getClassByCode(code);
   if (c) {
     if (!(await addMembership(c.id, u.id, "student"))) return { error: "Use your university email to join this class." };
+    await defaultKind(u, "student");
     const now = await liveSessionsForClasses([c.id]);
     redirect(now[0] ? `/app/live/${now[0].code}` : `/app/class/${c.code}`);
   }
   const staff = await getClassByStaffCode(code);
   if (staff) {
     if (!(await addMembership(staff.id, u.id, "ta"))) return { error: "Use your university email to join as a TA." };
+    await defaultKind(u, "professor");
     redirect(`/teach/${staff.code}`);
   }
   const s = await getSession(code);
   if (s?.class_id) {
     if (!(await addMembership(s.class_id, u.id, "student"))) return { error: "Use your university email to join this class." };
+    await defaultKind(u, "student");
     redirect(s.ended_at ? `/app/lecture/${s.code}` : `/app/live/${s.code}`);
   }
   return { error: "No class or lecture with that code. Check it and try again." };
@@ -150,7 +176,7 @@ export async function newClass(_: unknown, f: FormData): Promise<{ error?: strin
   const long = str(f, "long", 80);
   const term = makeTerm(str(f, "quarter", 10), str(f, "year", 4));
   if (!short) return { error: "Give the class a course code, like CSE 143." };
-  if (u.kind !== "professor") await setUserKind(u.id, "professor");
+  if (u.kind !== "professor" || !u.role_chosen_at) await setUserKind(u.id, "professor");
   const c = await createClass(long ? `${short} · ${long}` : short, term, u.id, dateMs(str(f, "audio_delete_on", 12)));
   redirect(`/teach/${c.code}`);
 }

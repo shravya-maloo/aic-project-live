@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { addMembership, getClassByCode, getSession, liveSessionsForClasses } from "@/lib/db";
+import { addMembership, getClassByCode, getSession, liveSessionsForClasses, setUserKind } from "@/lib/db";
 import { requireUser } from "@/lib/server";
 import JoinForm from "../JoinForm";
 
@@ -9,11 +9,13 @@ export default async function JoinCode({ params }: { params: Promise<{ code: str
   const u = await requireUser(`/join/${code}`);
   const c = await getClassByCode(code);
   if (c && await addMembership(c.id, u.id, "student")) {
+    if (!u.role_chosen_at) await setUserKind(u.id, "student");
     const live = await liveSessionsForClasses([c.id]);
     redirect(live[0] ? `/app/live/${live[0].code}` : `/app/class/${c.code}`);
   }
   const s = c ? undefined : await getSession(code);
   if (s?.class_id && await addMembership(s.class_id, u.id, "student")) {
+    if (!u.role_chosen_at) await setUserKind(u.id, "student");
     redirect(s.ended_at ? `/app/lecture/${s.code}` : `/app/live/${s.code}`);
   }
   const initialError = c || s?.class_id

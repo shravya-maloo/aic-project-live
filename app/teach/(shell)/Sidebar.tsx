@@ -25,6 +25,7 @@ export default function Sidebar({ classes, name }: { classes: { code: string; sh
         </div>
       ))}
       <Link className={`item new ${path === "/teach/new" ? "on" : ""}`} href="/teach/new">New class</Link>
+      <Link className={`item ${path === "/teach/account" ? "on" : ""}`} href="/teach/account">Account settings</Link>
       <div className="foot muted">
         <p style={{ overflowWrap: "anywhere" }}>{name}</p>
         <form action="/api/auth/logout" method="post" onSubmit={async (e) => { e.preventDefault(); await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/"; }}>

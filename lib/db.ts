@@ -200,6 +200,7 @@ async function migrate(d: Driver, pg: boolean) {
     ["classes", "audio_delete_on", big],
     ["classes", "graded_notes", "TEXT NOT NULL DEFAULT ''"],
     ["chat_messages", "event_id", big],
+    ["users", "role_chosen_at", big],
   ];
   for (const [table, col, type] of cols) {
     if (pg) await d.exec(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} ${type}`);
@@ -273,7 +274,7 @@ function driver(): Promise<Driver> {
 const NUMERIC = new Set([
   "id", "session_id", "class_id", "user_id", "created_by", "allow_guests", "t_ms", "last_tap_ms", "started_at", "ended_at",
   "created_at", "joined_at", "students", "start_ms", "end_ms", "rank", "followups", "closed_at_ms", "published_at",
-  "summary_at", "processed_at", "exam_date", "audio_delete_on", "live_count_on", "event_id", "hotspot_id", "opened_at",
+  "summary_at", "processed_at", "role_chosen_at", "exam_date", "audio_delete_on", "live_count_on", "event_id", "hotspot_id", "opened_at",
   "got_it", "n", "score", "updated_at", "run_start_ms", "seq", "first_seen", "last_seen", "expires_at", "attempts", "sent_at",
 ]);
 const num = <T>(r: Row): T => {
@@ -307,6 +308,8 @@ export interface User {
   name: string;
   picture: string;
   kind: UserKind;
+  /** When the person picked student or professor (null until they do). */
+  role_chosen_at: number | null;
   created_at: number;
 }
 
@@ -329,8 +332,9 @@ export async function getUser(id: number): Promise<User | undefined> {
 export async function getUserByEmail(email: string): Promise<User | undefined> {
   return one<User>("SELECT * FROM users WHERE email = ?", [email.trim().toLowerCase()]);
 }
+/** Sets whether someone uses the app as a student or a professor (and records that they chose). */
 export async function setUserKind(id: number, kind: UserKind) {
-  await run("UPDATE users SET kind = ? WHERE id = ?", [kind, id]);
+  await run("UPDATE users SET kind = ?, role_chosen_at = ? WHERE id = ?", [kind, Date.now(), id]);
 }
 
 export async function createAuthSession(userId: number, ttlMs: number): Promise<string> {
