@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/server";
 import { studentClass } from "@/lib/views";
 import { daysUntil, fmtDay, minutesLong } from "@/lib/format";
+import { leaveClass } from "@/app/actions";
+import { ConfirmButton } from "../../profile/ProfileBits";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +62,15 @@ export default async function ClassPage({ params }: { params: Promise<{ code: st
           ),
         )}
         {!v.lectures.length && <p className="muted card">No lectures yet. When your professor starts one, it shows up here.</p>}
+      </div>
+      <div className="center" style={{ marginTop: 28 }}>
+        <ConfirmButton
+          action={leaveClass.bind(null, v.cls.code)}
+          message={`Remove ${v.cls.short} from your classes? You can rejoin any time with the class code.`}
+          className="linkbtn danger"
+        >
+          Remove this class
+        </ConfirmButton>
       </div>
     </>
   );

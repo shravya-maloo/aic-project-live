@@ -504,6 +504,20 @@ export async function addMembership(classId: number, userId: number, role: Role)
   );
   return true;
 }
+/**
+ * Deletes a class and everything in it: lectures, transcripts, recordings,
+ * Lost taps, tutor chats, hotspots and memberships. Children go first so
+ * Postgres foreign keys are satisfied. Can't be undone.
+ */
+export async function deleteClass(classId: number) {
+  const inClass = "SELECT id FROM sessions WHERE class_id = ?";
+  await run(`DELETE FROM hotspot_views WHERE hotspot_id IN (SELECT id FROM hotspots WHERE session_id IN (${inClass}))`, [classId]);
+  for (const t of ["hotspots", "chat_messages", "confusion_events", "taps", "transcript", "presence", "audio_chunks"])
+    await run(`DELETE FROM ${t} WHERE session_id IN (${inClass})`, [classId]);
+  await run("DELETE FROM sessions WHERE class_id = ?", [classId]);
+  await run("DELETE FROM memberships WHERE class_id = ?", [classId]);
+  await run("DELETE FROM classes WHERE id = ?", [classId]);
+}
 export async function removeMembership(classId: number, userId: number) {
   await run("DELETE FROM memberships WHERE class_id = ? AND user_id = ? AND role = 'student'", [classId, userId]);
 }

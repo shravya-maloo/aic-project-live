@@ -5,7 +5,7 @@ import { isStaffRole } from "@/lib/auth";
 import { requireUser } from "@/lib/server";
 import { longName, shortName } from "@/lib/views";
 import { spacedCode } from "@/lib/format";
-import SettingsForm, { RegenerateCode, RemoveStudent } from "./SettingsForm";
+import SettingsForm, { DeleteClass, RegenerateCode, RemoveStudent } from "./SettingsForm";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +53,7 @@ export default async function Settings({ params }: { params: Promise<{ class: st
           {!students.length && <p className="small muted">No students yet.</p>}
         </div>
       </div>
+      {role === "instructor" && <DeleteClass code={c.code} short={shortName(c)} />}
     </div>
   );
 }

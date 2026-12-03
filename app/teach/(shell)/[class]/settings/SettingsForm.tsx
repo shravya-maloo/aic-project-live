@@ -1,6 +1,6 @@
 "use client";
-import { useActionState, useTransition } from "react";
-import { newClassCode, removeStudent, saveClassSettings } from "@/app/actions";
+import { useActionState, useState, useTransition } from "react";
+import { deleteClassAction, newClassCode, removeStudent, saveClassSettings } from "@/app/actions";
 import TermPicker from "@/components/TermPicker";
 
 export default function SettingsForm({ code, initial, canSetGuestSignIn }: { code: string; initial: Record<string, string>; canSetGuestSignIn: boolean }) {
@@ -67,5 +67,36 @@ export function RemoveStudent({ code, userId, name }: { code: string; userId: nu
     <button className="linkbtn danger small" disabled={pending} onClick={() => confirm(`Remove ${name} from the class?`) && start(() => removeStudent(code, userId))}>
       Remove
     </button>
+  );
+}
+
+/** Instructor only. Typing the course code confirms, since this can't be undone. */
+export function DeleteClass({ code, short }: { code: string; short: string }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [state, action, pending] = useActionState(deleteClassAction.bind(null, code), {});
+  const matches = typed.trim().replace(/\s+/g, " ").toLowerCase() === short.toLowerCase();
+  return (
+    <div className="card danger-zone" style={{ marginTop: 20, padding: 24 }}>
+      <h3>Delete class</h3>
+      <p className="small muted" style={{ marginTop: 4 }}>
+        Permanently deletes {short} for everyone: every lecture, recording, transcript, Lost moment, tutor chat and insight. Students and TAs lose access. This can&apos;t be undone.
+      </p>
+      {!open ? (
+        <button type="button" className="btn danger-outline" style={{ marginTop: 14 }} onClick={() => setOpen(true)}>Delete class…</button>
+      ) : (
+        <form action={action} style={{ marginTop: 14 }}>
+          <label className="field">
+            <span>Type <b>{short}</b> to confirm</span>
+            <input className="input" name="confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoFocus placeholder={short} />
+          </label>
+          {state.error && <p className="error" style={{ marginTop: 8 }}>{state.error}</p>}
+          <div className="row" style={{ gap: 10, marginTop: 12 }}>
+            <button className="btn red" disabled={!matches || pending}>{pending ? "Deleting…" : "Delete class forever"}</button>
+            <button type="button" className="btn ghost" onClick={() => { setOpen(false); setTyped(""); }}>Cancel</button>
+          </div>
+        </form>
+      )}
+    </div>
   );
 }

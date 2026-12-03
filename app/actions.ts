@@ -9,6 +9,7 @@ import { currentUser, isStaffRole, signOut } from "@/lib/auth";
 import {
   addManualClarification,
   classesForUser,
+  deleteClass,
   addMembership,
   createClass,
   createSession,
@@ -37,6 +38,7 @@ import {
 } from "@/lib/db";
 import { processLecture } from "@/lib/analysis/lecture";
 import { makeTerm } from "@/lib/format";
+import { shortName } from "@/lib/views";
 
 async function me() {
   const u = await currentUser();
@@ -205,6 +207,27 @@ export async function newClassCode(code: string) {
   if (role !== "instructor") throw new Error("Only the instructor can do that");
   const next = await regenerateClassCode(c.id);
   redirect(`/teach/${next}/settings`);
+}
+
+/** Instructor only: deletes the class for everyone. The course code must be typed to confirm. */
+export async function deleteClassAction(code: string, _: unknown, f: FormData): Promise<{ error?: string }> {
+  const { c, role } = await staffOfClass(code);
+  if (role !== "instructor") return { error: "Only the instructor can delete this class." };
+  const typed = str(f, "confirm", 40).replace(/\s+/g, " ").toLowerCase();
+  if (typed !== shortName(c).toLowerCase()) return { error: `Type ${shortName(c)} exactly to confirm.` };
+  if ((await liveSessionsForClasses([c.id])).length) return { error: "Stop the live lecture before deleting the class." };
+  await deleteClass(c.id);
+  revalidatePath("/", "layout");
+  redirect("/teach");
+}
+
+/** Student: takes a class off their list. Rejoining with the class code brings it back. */
+export async function leaveClass(code: string) {
+  const u = await me();
+  const c = await getClassByCode(code);
+  if (c) await removeMembership(c.id, u.id);
+  revalidatePath("/", "layout");
+  redirect("/app");
 }
 
 export async function removeStudent(code: string, userId: number) {
